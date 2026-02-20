@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elysian — Premium Matchmaking</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Pretendard:wght@300;400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        :root {
+            --bg: #050508;
+            --surface: #0a0a0f;
+            --card: #0f0e16;
+            --gold: #c9a55c;
+            --gold-light: #dfc070;
+            --gold-soft: rgba(201, 165, 92, 0.08);
+            --velvet: #1a0c22;
+            --velvet-glow: rgba(60, 20, 80, 0.3);
+            --rose: #8b3a5e;
+            --rose-glow: rgba(139, 58, 94, 0.12);
+            --white: #f4f2ee;
+            --w80: rgba(244, 242, 238, 0.8);
+            --w60: rgba(244, 242, 238, 0.55);
+            --w40: rgba(244, 242, 238, 0.30);
+            --w20: rgba(244, 242, 238, 0.12);
+            --w10: rgba(244, 242, 238, 0.06);
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            font-family: 'Pretendard', sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            overflow-x: hidden
+        }
+
+        /* ═══ Interactive Aurora Canvas ═══ */
+        #auroraCanvas {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Mouse cursor glow overlay (CSS layer for instant feedback) */
+        .cursor-glow {
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 0;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(100, 40, 120, 0.25) 0%, rgba(139, 58, 94, 0.12) 30%, transparent 70%);
+            filter: blur(40px);
+            transition: opacity 0.3s;
+            opacity: 0;
+        }
+
+        .cursor-glow.active {
+            opacity: 1;
+        }
+
+        /* ═══ Nav ═══ */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 24px 80px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all .4s
+        }
+
+        nav.scrolled {
+            background: rgba(5, 5, 8, 0.92);
+            backdrop-filter: blur(24px);
+            border-bottom: 1px solid var(--w10)
+        }
+
+        .nav-logo {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 28px;
+            color: var(--white);
+            text-decoration: none;
+            letter-spacing: 3px;
+            font-weight: 400
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 40px;
+            list-style: none
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--w40);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            transition: color .3s;
+            position: relative
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--gold);
+            transition: width .3s
+        }
+
+        .nav-links a:hover {
+            color: var(--gold)
+        }
+
+        .nav-links a:hover::after {
+            width: 100%
+        }
+
+        .nav-cta {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 10px 28px;
+            text-decoration: none;
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            transition: all .3s
+        }
+
+        .nav-cta:hover {
+            background: var(--gold);
+            color: var(--bg)
+        }
+
+        /* ═══ Hero ═══ */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 80px;
+            position: relative;
+            z-index: 1
+        }
+
+        .hero-content {
+            max-width: 700px
+        }
+
+        .hero-eyebrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 44px
+        }
+
+        .hero-eyebrow span {
+            font-size: 9px;
+            letter-spacing: 8px;
+            text-transform: uppercase;
+            color: var(--gold)
+        }
+
+        .hero-eyebrow-line {
+            width: 40px;
+            height: 1px;
+            background: var(--gold)
+        }
+
+        .hero-title {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 80px;
+            font-weight: 400;
+            line-height: 1.05;
+            margin-bottom: 28px;
+            letter-spacing: -2px
+        }
+
+        .hero-title .line {
+            display: block;
+            overflow: hidden
+        }
+
+        .hero-title .line span {
+            display: inline-block;
+            animation: slideUp .8s cubic-bezier(.25, .46, .45, .94) both
+        }
+
+        .hero-title .line:nth-child(2) span {
+            animation-delay: .15s
+        }
+
+        .hero-title .line:nth-child(3) span {
+            animation-delay: .3s
+        }
+
+        .hero-title em {
+            font-style: italic;
+            background: linear-gradient(135deg, var(--rose), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(100%);
+                opacity: 0
+            }
+
+            to {
+                transform: translateY(0);
+                opacity: 1
+            }
+        }
+
+        .hero-divider {
+            width: 1px;
+            height: 48px;
+            background: linear-gradient(180deg, var(--gold), transparent);
+            margin: 8px auto 28px
+        }
+
+        .hero-sub {
+            font-size: 16px;
+            line-height: 2.2;
+            color: var(--w60);
+            font-weight: 300;
+            max-width: 400px;
+            margin: 0 auto 48px
+        }
+
+        .hero-actions {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            align-items: center
+        }
+
+        .hero-btn-primary {
+            display: inline-block;
+            padding: 17px 52px;
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: var(--bg);
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            transition: all .4s
+        }
+
+        .hero-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 48px rgba(201, 165, 92, 0.18)
+        }
+
+        .hero-btn-ghost {
+            display: inline-block;
+            padding: 16px 36px;
+            font-size: 11px;
+            font-weight: 500;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            text-decoration: none;
+            color: var(--w60);
+            border: 1px solid var(--w20);
+            transition: all .3s
+        }
+
+        .hero-btn-ghost:hover {
+            border-color: var(--gold);
+            color: var(--gold)
+        }
+
+        /* Scroll indicator */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            animation: scrollBounce 2s ease-in-out infinite
+        }
+
+        .scroll-indicator span {
+            font-size: 9px;
+            letter-spacing: 3px;
+            color: var(--w20);
+            text-transform: uppercase
+        }
+
+        .scroll-line {
+            width: 1px;
+            height: 24px;
+            background: linear-gradient(180deg, var(--w20), transparent)
+        }
+
+        @keyframes scrollBounce {
+
+            0%,
+            100% {
+                transform: translateX(-50%) translateY(0)
+            }
+
+            50% {
+                transform: translateX(-50%) translateY(6px)
+            }
+        }
+
+        /* ═══ Ticker ═══ */
+        .ticker {
+            padding: 28px 0;
+            border-top: 1px solid var(--w10);
+            border-bottom: 1px solid var(--w10);
+            overflow: hidden;
+            position: relative;
+            z-index: 1
+        }
+
+        .ticker-track {
+            display: flex;
+            gap: 56px;
+            animation: tickerScroll 30s linear infinite;
+            white-space: nowrap
+        }
+
+        .ticker-item {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 14px;
+            color: var(--w20);
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            flex-shrink: 0
+        }
+
+        .ticker-dot {
+            color: var(--gold);
+            font-size: 8px;
+            display: inline-flex;
+            align-items: center
+        }
+
+        @keyframes tickerScroll {
+            0% {
+                transform: translateX(0)
+            }
+
+            100% {
+                transform: translateX(-50%)
+            }
+        }
+
+        /* ═══ Stats ═══ */
+        .stats {
+            padding: 80px 80px;
+            position: relative;
+            z-index: 1
+        }
+
+        .stats-row {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-around;
+            align-items: center
+        }
+
+        .stat {
+            text-align: center
+        }
+
+        .stat-num {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 52px;
+            color: var(--gold);
+            font-weight: 400
+        }
+
+        .stat-num .counter {
+            display: inline-block
+        }
+
+        .stat-lbl {
+            font-size: 10px;
+            color: var(--w40);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 6px
+        }
+
+        .stat-sep {
+            width: 1px;
+            height: 48px;
+            background: var(--w10)
+        }
+
+        /* ═══ Section Headers ═══ */
+        .sh {
+            text-align: center;
+            margin-bottom: 64px
+        }
+
+        .sl {
+            font-size: 9px;
+            letter-spacing: 8px;
+            color: var(--gold);
+            text-transform: uppercase;
+            margin-bottom: 14px
+        }
+
+        .st {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 40px;
+            font-weight: 400
+        }
+
+        /* ═══ Process — Timeline ═══ */
+        .process {
+            padding: 120px 80px;
+            background: var(--surface);
+            position: relative;
+            z-index: 1
+        }
+
+        .process-inner {
+            max-width: 640px;
+            margin: 0 auto;
+            position: relative
+        }
+
+        .proc-timeline {
+            position: absolute;
+            left: 32px;
+            top: 0;
+            bottom: 0;
+            width: 1px;
+            background: linear-gradient(180deg, var(--gold), var(--rose), transparent)
+        }
+
+        .proc-item {
+            display: flex;
+            gap: 40px;
+            padding: 36px 0;
+            position: relative
+        }
+
+        .proc-dot {
+            position: absolute;
+            left: 27px;
+            top: 44px;
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            border: 2px solid var(--gold);
+            background: var(--surface);
+            transition: all .3s
+        }
+
+        .proc-item.visible .proc-dot {
+            background: var(--gold);
+            box-shadow: 0 0 12px rgba(201, 165, 92, 0.3)
+        }
+
+        .proc-content {
+            margin-left: 56px
+        }
+
+        .proc-num {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 12px;
+            color: var(--gold);
+            letter-spacing: 4px;
+            margin-bottom: 4px
+        }
+
+        .proc-content h3 {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 8px
+        }
+
+        .proc-content p {
+            font-size: 14px;
+            color: var(--w60);
+            line-height: 1.9
+        }
+
+        /* ═══ Privacy ═══ */
+        .privacy {
+            padding: 120px 80px;
+            position: relative;
+            z-index: 1
+        }
+
+        .priv-inner {
+            max-width: 960px;
+            margin: 0 auto
+        }
+
+        .priv-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--w10)
+        }
+
+        .priv-card {
+            padding: 48px 32px;
+            text-align: center;
+            background: var(--bg);
+            transition: all .4s;
+            position: relative;
+            overflow: hidden
+        }
+
+        .priv-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, var(--gold-soft) 0%, transparent 70%);
+            opacity: 0;
+            transition: opacity .4s
+        }
+
+        .priv-card:hover::before {
+            opacity: 1
+        }
+
+        .priv-ico {
+            font-size: 28px;
+            margin-bottom: 16px;
+            position: relative;
+            z-index: 1
+        }
+
+        .priv-card h3 {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 20px;
+            font-weight: 400;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1
+        }
+
+        .priv-card p {
+            font-size: 13px;
+            color: var(--w60);
+            line-height: 1.8;
+            position: relative;
+            z-index: 1
+        }
+
+        /* ═══ Testimonials ═══ */
+        .testimonials {
+            padding: 120px 80px;
+            background: var(--surface);
+            position: relative;
+            z-index: 1
+        }
+
+        .test-inner {
+            max-width: 560px;
+            margin: 0 auto;
+            text-align: center
+        }
+
+        .test-icon {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 80px;
+            color: rgba(201, 165, 92, 0.12);
+            line-height: 0.5;
+            margin-bottom: 24px
+        }
+
+        .test-text {
+            font-family: 'Playfair Display', serif;
+            font-size: 22px;
+            font-style: italic;
+            line-height: 1.9;
+            color: var(--w60);
+            margin-bottom: 32px
+        }
+
+        .test-author {
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase
+        }
+
+        .test-role {
+            font-size: 11px;
+            color: var(--w40);
+            margin-top: 4px
+        }
+
+        /* Navigation dots for testimonials */
+        .test-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 32px
+        }
+
+        .test-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--w20);
+            cursor: pointer;
+            transition: all .3s
+        }
+
+        .test-dots span.active {
+            background: var(--gold);
+            width: 20px;
+            border-radius: 3px
+        }
+
+        /* ═══ Pricing ═══ */
+        .pricing {
+            padding: 120px 80px;
+            position: relative;
+            z-index: 1
+        }
+
+        .pricing-inner {
+            max-width: 960px;
+            margin: 0 auto
+        }
+
+        .pricing-cols {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1px;
+            background: var(--w10)
+        }
+
+        .p-card {
+            padding: 52px 32px;
+            text-align: center;
+            background: var(--bg);
+            position: relative;
+            transition: all .3s
+        }
+
+        .p-card.feat {
+            background: var(--gold-soft)
+        }
+
+        .p-card:hover {
+            background: rgba(139, 58, 94, 0.04)
+        }
+
+        .p-badge {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--rose), var(--gold))
+        }
+
+        .p-name {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 26px;
+            margin: 12px 0 8px;
+            font-weight: 400
+        }
+
+        .p-price {
+            font-size: 12px;
+            color: var(--gold);
+            margin-bottom: 28px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--w10)
+        }
+
+        .p-features {
+            list-style: none;
+            margin-bottom: 28px
+        }
+
+        .p-features li {
+            padding: 7px 0;
+            font-size: 13px;
+            color: var(--w60);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px
+        }
+
+        .p-features li::before {
+            content: '✓';
+            color: var(--gold);
+            font-size: 10px
+        }
+
+        .p-btn {
+            width: 100%;
+            padding: 15px;
+            font-size: 10px;
+            cursor: pointer;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            font-weight: 600;
+            transition: all .3s
+        }
+
+        .p-btn.gd {
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            color: var(--bg);
+            border: none
+        }
+
+        .p-btn.gd:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 36px rgba(201, 165, 92, 0.18)
+        }
+
+        .p-btn.gh {
+            background: transparent;
+            color: var(--white);
+            border: 1px solid var(--w20)
+        }
+
+        .p-btn.gh:hover {
+            border-color: var(--gold);
+            color: var(--gold)
+        }
+
+        /* ═══ CTA ═══ */
+        .cta-section {
+            padding: 120px 80px;
+            background: var(--surface);
+            text-align: center;
+            position: relative;
+            z-index: 1
+        }
+
+        .cta-inner {
+            max-width: 480px;
+            margin: 0 auto
+        }
+
+        .cta-section h2 {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 40px;
+            font-weight: 400;
+            margin-bottom: 14px
+        }
+
+        .cta-section p {
+            font-size: 15px;
+            color: var(--w60);
+            line-height: 1.9;
+            margin-bottom: 36px
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .fg {
+            text-align: left
+        }
+
+        .fg label {
+            display: block;
+            font-size: 9px;
+            color: var(--w40);
+            margin-bottom: 4px;
+            letter-spacing: 3px;
+            text-transform: uppercase
+        }
+
+        .fg input,
+        .fg select,
+        .fg textarea {
+            width: 100%;
+            padding: 14px 16px;
+            background: var(--bg);
+            border: 1px solid var(--w10);
+            color: var(--white);
+            font-family: 'Pretendard', sans-serif;
+            font-size: 14px;
+            outline: none;
+            transition: all .3s
+        }
+
+        .fg input:focus,
+        .fg select:focus,
+        .fg textarea:focus {
+            border-color: var(--gold);
+            box-shadow: 0 0 0 2px rgba(201, 165, 92, 0.08)
+        }
+
+        .fg textarea {
+            height: 80px;
+            resize: none
+        }
+
+        .fg select option {
+            background: var(--bg)
+        }
+
+        .form-submit {
+            width: 100%;
+            padding: 18px;
+            margin-top: 8px;
+            background: linear-gradient(135deg, var(--gold), var(--gold-light));
+            color: var(--bg);
+            border: none;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all .3s
+        }
+
+        .form-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 16px 48px rgba(201, 165, 92, 0.15)
+        }
+
+        /* ═══ Footer ═══ */
+        footer {
+            padding: 56px 80px;
+            border-top: 1px solid var(--w10);
+            position: relative;
+            z-index: 1
+        }
+
+        .footer-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start
+        }
+
+        .footer-left {}
+
+        .ft-logo {
+            font-family: 'Bodoni Moda', serif;
+            font-size: 22px;
+            letter-spacing: 4px;
+            color: var(--w60);
+            margin-bottom: 10px
+        }
+
+        .ft-desc {
+            font-size: 13px;
+            color: var(--w40);
+            line-height: 1.8;
+            max-width: 280px
+        }
+
+        .footer-right {
+            text-align: right
+        }
+
+        .ft-links {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 12px
+        }
+
+        .ft-links a {
+            font-size: 11px;
+            color: var(--w40);
+            text-decoration: none;
+            letter-spacing: 1px;
+            transition: color .3s
+        }
+
+        .ft-links a:hover {
+            color: var(--gold)
+        }
+
+        .ft-copy {
+            font-size: 11px;
+            color: var(--w20)
+        }
+
+        /* ═══ Animations ═══ */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity .8s cubic-bezier(.25, .46, .45, .94), transform .8s cubic-bezier(.25, .46, .45, .94)
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0)
+        }
+
+        .fade-in:nth-child(2) {
+            transition-delay: .1s
+        }
+
+        .fade-in:nth-child(3) {
+            transition-delay: .2s
+        }
+
+        .fade-in:nth-child(4) {
+            transition-delay: .3s
+        }
+
+        /* ═══ Responsive ═══ */
+        @media(max-width:768px) {
+            nav {
+                padding: 16px 24px
+            }
+
+            .nav-links {
+                display: none
+            }
+
+            .hero {
+                padding: 120px 24px
+            }
+
+            .hero-title {
+                font-size: 44px
+            }
+
+            .hero-actions {
+                flex-direction: column
+            }
+
+            .scroll-indicator {
+                display: none
+            }
+
+            .ticker {
+                display: none
+            }
+
+            .stats,
+            .process,
+            .privacy,
+            .testimonials,
+            .pricing,
+            .cta-section {
+                padding: 80px 24px
+            }
+
+            .stats-row {
+                flex-direction: column;
+                gap: 28px
+            }
+
+            .stat-sep {
+                width: 48px;
+                height: 1px
+            }
+
+            .proc-timeline {
+                display: none
+            }
+
+            .proc-dot {
+                display: none
+            }
+
+            .proc-content {
+                margin-left: 0
+            }
+
+            .priv-grid,
+            .pricing-cols {
+                grid-template-columns: 1fr
+            }
+
+            .form-row {
+                grid-template-columns: 1fr
+            }
+
+            .footer-inner {
+                flex-direction: column;
+                gap: 24px;
+                text-align: center
+            }
+
+            .footer-right {
+                text-align: center
+            }
+
+            .ft-links {
+                justify-content: center
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="auroraCanvas"></canvas>
+    <div class="cursor-glow" id="cursorGlow"></div>
+
+    <nav id="nav">
+        <a href="#" class="nav-logo">Elysian</a>
+        <ul class="nav-links">
+            <li><a href="#process">Process</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            <li><a href="#testimonials">Stories</a></li>
+            <li><a href="#pricing">Plans</a></li>
+        </ul>
+        <a href="#contact" class="nav-cta">Consultation</a>
+    </nav>
+
+    <!-- ═══════════ HERO ═══════════ -->
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-eyebrow">
+                <div class="hero-eyebrow-line"></div>
+                <span>Premium Matchmaking</span>
+                <div class="hero-eyebrow-line"></div>
+            </div>
+            <h1 class="hero-title">
+                <span class="line"><span>당신만을 위한</span></span>
+                <span class="line"><span>단 하나의</span></span>
+                <span class="line"><span><em>인연</em></span></span>
+            </h1>
+            <div class="hero-divider"></div>
+            <p class="hero-sub">검증된 데이터와 전문 매니저의 통찰이 만드는,<br>프리미엄 큐레이션 매칭 서비스.</p>
+            <div class="hero-actions">
+                <a href="#contact" class="hero-btn-primary">무료 상담 시작</a>
+                <a href="#process" class="hero-btn-ghost">자세히 알아보기</a>
+            </div>
+        </div>
+        <div class="scroll-indicator">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <!-- ═══════════ TICKER ═══════════ -->
+    <div class="ticker">
+        <div class="ticker-track">
+            <span class="ticker-item">Premium Matchmaking</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">2,847 Couples</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">98.2% Satisfaction</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">100% Verified</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">Private & Secure</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">Curated Matching</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">Premium Matchmaking</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">2,847 Couples</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">98.2% Satisfaction</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">100% Verified</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">Private & Secure</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+            <span class="ticker-item">Curated Matching</span><span class="ticker-dot">&nbsp;◆&nbsp;</span>
+        </div>
+    </div>
+
+    <!-- ═══════════ STATS ═══════════ -->
+    <section class="stats">
+        <div class="stats-row">
+            <div class="stat fade-in">
+                <div class="stat-num"><span class="counter" data-target="2847">0</span></div>
+                <div class="stat-lbl">성혼 커플</div>
+            </div>
+            <div class="stat-sep"></div>
+            <div class="stat fade-in">
+                <div class="stat-num"><span class="counter" data-target="98.2" data-suffix="%" data-decimal="1">0</span>
+                </div>
+                <div class="stat-lbl">매칭 만족도</div>
+            </div>
+            <div class="stat-sep"></div>
+            <div class="stat fade-in">
+                <div class="stat-num"><span class="counter" data-target="100" data-suffix="%">0</span></div>
+                <div class="stat-lbl">신원 검증</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ PROCESS ═══════════ -->
+    <section class="process" id="process">
+        <div class="process-inner">
+            <div class="sh fade-in">
+                <div class="sl">Matching Process</div>
+                <h2 class="st">4단계 맞춤 큐레이션</h2>
+            </div>
+            <div class="proc-timeline"></div>
+            <div class="proc-item fade-in">
+                <div class="proc-dot"></div>
+                <div class="proc-content">
+                    <div class="proc-num">STEP 01</div>
+                    <h3>프리미엄 상담</h3>
+                    <p>전담 매니저와 1:1 심층 인터뷰를 통해 가치관, 라이프스타일, 이상형을 분석합니다.</p>
+                </div>
+            </div>
+            <div class="proc-item fade-in">
+                <div class="proc-dot"></div>
+                <div class="proc-content">
+                    <div class="proc-num">STEP 02</div>
+                    <h3>철저한 검증</h3>
+                    <p>학력, 직업, 자산 등 모든 정보를 공인 문서 기반으로 검증합니다.</p>
+                </div>
+            </div>
+            <div class="proc-item fade-in">
+                <div class="proc-dot"></div>
+                <div class="proc-content">
+                    <div class="proc-num">STEP 03</div>
+                    <h3>큐레이션 매칭</h3>
+                    <p>AI 알고리즘과 전문 매니저의 인사이트를 결합하여 최적의 매칭을 제안합니다.</p>
+                </div>
+            </div>
+            <div class="proc-item fade-in">
+                <div class="proc-dot"></div>
+                <div class="proc-content">
+                    <div class="proc-num">STEP 04</div>
+                    <h3>성혼 케어</h3>
+                    <p>만남 이후에도 전담 매니저가 안정적인 관계 형성을 지원합니다.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ PRIVACY ═══════════ -->
+    <section class="privacy" id="privacy">
+        <div class="priv-inner">
+            <div class="sh fade-in">
+                <div class="sl">Privacy & Security</div>
+                <h2 class="st">완벽한 프라이버시</h2>
+            </div>
+            <div class="priv-grid">
+                <div class="priv-card fade-in">
+                    <div class="priv-ico">🔒</div>
+                    <h3>종단간 암호화</h3>
+                    <p>모든 회원 정보는 AES-256 암호화로 보호되며, 매칭 과정에서만 최소한의 정보가 공유됩니다.</p>
+                </div>
+                <div class="priv-card fade-in">
+                    <div class="priv-ico">🛡️</div>
+                    <h3>신원 철저 검증</h3>
+                    <p>공인인증서, 재직증명서, 학위증명서 등 공식 서류 기반의 다단계 검증 시행.</p>
+                </div>
+                <div class="priv-card fade-in">
+                    <div class="priv-ico">👤</div>
+                    <h3>익명 프로필</h3>
+                    <p>매칭 초기 단계에서는 실명과 직장명 대신 익명 프로필로 소개가 진행됩니다.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ TESTIMONIALS ═══════════ -->
+    <section class="testimonials" id="testimonials">
+        <div class="test-inner fade-in">
+            <div class="sh">
+                <div class="sl">Success Stories</div>
+                <h2 class="st">성혼 후기</h2>
+            </div>
+            <div class="test-icon">"</div>
+            <p class="test-text" id="testText">처음에는 반신반의했지만, 매니저님의 세심한 케어 덕분에 지금의 남편을 만났습니다. 진심으로 감사드립니다.</p>
+            <div class="test-author" id="testAuthor">김서연</div>
+            <div class="test-role" id="testRole">32세 · 2024년 성혼</div>
+            <div class="test-dots">
+                <span class="active" data-idx="0"></span>
+                <span data-idx="1"></span>
+                <span data-idx="2"></span>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ PRICING ═══════════ -->
+    <section class="pricing" id="pricing">
+        <div class="pricing-inner">
+            <div class="sh fade-in">
+                <div class="sl">Membership Plans</div>
+                <h2 class="st">멤버십 안내</h2>
+            </div>
+            <div class="pricing-cols">
+                <div class="p-card fade-in">
+                    <div class="p-name">Classic</div>
+                    <div class="p-price">월 390,000원~</div>
+                    <ul class="p-features">
+                        <li>전담 매니저 배정</li>
+                        <li>월 3회 프로필 추천</li>
+                        <li>기본 신원 검증</li>
+                        <li>6개월 약정</li>
+                    </ul>
+                    <button class="p-btn gh">상담 신청</button>
+                </div>
+                <div class="p-card feat fade-in">
+                    <div class="p-badge"></div>
+                    <div class="p-name">Premium</div>
+                    <div class="p-price">월 790,000원~</div>
+                    <ul class="p-features">
+                        <li>시니어 매니저 전담</li>
+                        <li>월 5회 프로필 추천</li>
+                        <li>심층 신원 검증</li>
+                        <li>1:1 스타일링 컨설팅</li>
+                    </ul>
+                    <button class="p-btn gd">상담 신청</button>
+                </div>
+                <div class="p-card fade-in">
+                    <div class="p-name">VIP</div>
+                    <div class="p-price">별도 문의</div>
+                    <ul class="p-features">
+                        <li>대표 매니저 직접 관리</li>
+                        <li>무제한 프로필 추천</li>
+                        <li>프라이빗 매칭 이벤트</li>
+                        <li>해외 회원 네트워크</li>
+                    </ul>
+                    <button class="p-btn gh">상담 신청</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ═══════════ CTA ═══════════ -->
+    <section class="cta-section" id="contact">
+        <div class="cta-inner fade-in">
+            <h2>지금, 시작하세요</h2>
+            <p>프리미엄 매칭 서비스에 대해 궁금한 점이 있으시면<br>부담 없이 상담을 신청해 주세요.</p>
+            <form onsubmit="return false">
+                <div class="form-row">
+                    <div class="fg"><label>이름</label><input type="text" placeholder="홍길동"></div>
+                    <div class="fg"><label>연락처</label><input type="tel" placeholder="010-0000-0000"></div>
+                </div>
+                <div class="form-row">
+                    <div class="fg"><label>연령대</label>
+                        <select>
+                            <option>선택해 주세요</option>
+                            <option>20대 후반</option>
+                            <option>30대 초반</option>
+                            <option>30대 중반</option>
+                            <option>30대 후반</option>
+                            <option>40대 이상</option>
+                        </select>
+                    </div>
+                    <div class="fg"><label>관심 멤버십</label>
+                        <select>
+                            <option>선택해 주세요</option>
+                            <option>Classic</option>
+                            <option>Premium</option>
+                            <option>VIP</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="fg" style="margin-bottom:0"><label>문의 내용</label><textarea
+                        placeholder="자유롭게 작성해 주세요"></textarea></div>
+                <button class="form-submit" type="submit">무료 상담 신청하기</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ═══════════ FOOTER ═══════════ -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-left">
+                <div class="ft-logo">Elysian</div>
+                <p class="ft-desc">데이터와 전문가의 통찰이 만드는<br>프리미엄 큐레이션 매칭 서비스</p>
+            </div>
+            <div class="footer-right">
+                <div class="ft-links">
+                    <a href="#">이용약관</a>
+                    <a href="#">개인정보처리방침</a>
+                    <a href="#">FAQ</a>
+                </div>
+                <div class="ft-copy">서울특별시 강남구 테헤란로 152 · 02-555-0000<br>© 2024 Elysian. All rights reserved.</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        /* ═══ Nav scroll ═══ */
+        const nav = document.getElementById('nav');
+        window.addEventListener('scroll', () => nav.classList.toggle('scrolled', window.scrollY > 60));
+
+        /* ═══ Interactive Aurora Canvas System ═══ */
+        const canvas = document.getElementById('auroraCanvas');
+        const ctx = canvas.getContext('2d');
+        const cursorGlow = document.getElementById('cursorGlow');
+        let W, H;
+        let mouseX = -1000, mouseY = -1000;
+        let smoothMouseX = -1000, smoothMouseY = -1000;
+        let mouseActive = false;
+        let mouseTimer;
+
+        function resize() {
+            W = canvas.width = window.innerWidth;
+            H = canvas.height = window.innerHeight;
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            mouseActive = true;
+            cursorGlow.classList.add('active');
+            cursorGlow.style.left = mouseX + 'px';
+            cursorGlow.style.top = mouseY + 'px';
+            clearTimeout(mouseTimer);
+            mouseTimer = setTimeout(() => {
+                mouseActive = false;
+                cursorGlow.classList.remove('active');
+            }, 3000);
+        });
+
+        // Aurora orbs — large floating light blobs
+        class Orb {
+            constructor(color, r, speed) {
+                this.baseR = r;
+                this.r = r;
+                this.color = color;
+                this.x = Math.random() * W;
+                this.y = Math.random() * H;
+                this.vx = (Math.random() - 0.5) * speed;
+                this.vy = (Math.random() - 0.5) * speed;
+                this.phase = Math.random() * Math.PI * 2;
+                this.pulseSpeed = 0.003 + Math.random() * 0.004;
+                this.attraction = 0.00008 + Math.random() * 0.00005;
+            }
+            update() {
+                this.phase += this.pulseSpeed;
+                this.r = this.baseR + Math.sin(this.phase) * (this.baseR * 0.25);
+
+                // Gentle autonomous drift
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Mouse attraction — orbs are gently pulled toward cursor
+                if (mouseActive) {
+                    const dx = smoothMouseX - this.x;
+                    const dy = smoothMouseY - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 800) {
+                        const force = this.attraction * (1 - dist / 800);
+                        this.vx += dx * force;
+                        this.vy += dy * force;
+                    }
+                }
+
+                // Damping
+                this.vx *= 0.995;
+                this.vy *= 0.995;
+
+                // Bounce off edges softly
+                if (this.x < -this.r) this.x = W + this.r;
+                if (this.x > W + this.r) this.x = -this.r;
+                if (this.y < -this.r) this.y = H + this.r;
+                if (this.y > H + this.r) this.y = -this.r;
+            }
+            draw() {
+                const g = ctx.createRadialGradient(this.x, this.y, 0, this.x, this.y, this.r);
+                g.addColorStop(0, this.color);
+                g.addColorStop(0.4, this.color.replace(/[\d.]+\)$/, '0.06)'));
+                g.addColorStop(1, 'transparent');
+                ctx.fillStyle = g;
+                ctx.fillRect(this.x - this.r, this.y - this.r, this.r * 2, this.r * 2);
+            }
+        }
+
+        // Floating particles — tiny sparkle dots
+        class Particle {
+            constructor() {
+                this.reset();
+            }
+            reset() {
+                this.x = Math.random() * W;
+                this.y = Math.random() * H;
+                this.r = 1 + Math.random() * 2;
+                this.alpha = 0;
+                this.targetAlpha = 0.15 + Math.random() * 0.35;
+                this.fadeSpeed = 0.002 + Math.random() * 0.005;
+                this.phase = Math.random() * Math.PI * 2;
+                this.driftX = (Math.random() - 0.5) * 0.15;
+                this.driftY = -0.1 - Math.random() * 0.2;
+                this.life = 0;
+                this.maxLife = 400 + Math.random() * 600;
+                this.color = Math.random() > 0.6 ? 'rgba(201,165,92,' : (Math.random() > 0.5 ? 'rgba(139,58,94,' : 'rgba(120,60,160,');
+            }
+            update() {
+                this.life++;
+                this.x += this.driftX;
+                this.y += this.driftY;
+                this.phase += 0.02;
+
+                // Fade in then out
+                if (this.life < 60) {
+                    this.alpha = (this.life / 60) * this.targetAlpha;
+                } else if (this.life > this.maxLife - 60) {
+                    this.alpha = ((this.maxLife - this.life) / 60) * this.targetAlpha;
+                } else {
+                    this.alpha = this.targetAlpha + Math.sin(this.phase) * 0.1;
+                }
+
+                // Mouse proximity boost
+                if (mouseActive) {
+                    const dx = smoothMouseX - this.x;
+                    const dy = smoothMouseY - this.y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 300) {
+                        this.alpha = Math.min(1, this.alpha + (1 - dist / 300) * 0.5);
+                        this.r = Math.min(4, this.r + 0.02);
+                    }
+                }
+
+                if (this.life > this.maxLife || this.y < -10 || this.x < -10 || this.x > W + 10) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+                ctx.fillStyle = this.color + Math.max(0, this.alpha).toFixed(3) + ')';
+                ctx.fill();
+            }
+        }
+
+        // Create orbs
+        const orbs = [
+            new Orb('rgba(80, 20, 120, 0.18)', 350, 0.4),   // Deep purple
+            new Orb('rgba(139, 58, 94, 0.14)', 280, 0.35),   // Rose
+            new Orb('rgba(201, 165, 92, 0.06)', 220, 0.3),   // Gold (subtle)
+            new Orb('rgba(60, 30, 100, 0.15)', 300, 0.45),   // Violet
+            new Orb('rgba(100, 40, 80, 0.10)', 260, 0.25),   // Muted rose
+        ];
+
+        // Mouse bloom orb — follows cursor directly
+        const mouseOrb = new Orb('rgba(120, 50, 140, 0.22)', 250, 0);
+
+        // Create particles
+        const particles = Array.from({ length: 60 }, () => new Particle());
+
+        function animateAurora() {
+            ctx.clearRect(0, 0, W, H);
+
+            // Smooth mouse interpolation
+            smoothMouseX += (mouseX - smoothMouseX) * 0.06;
+            smoothMouseY += (mouseY - smoothMouseY) * 0.06;
+
+            // Draw ambient orbs
+            ctx.globalCompositeOperation = 'screen';
+            orbs.forEach(orb => {
+                orb.update();
+                orb.draw();
+            });
+
+            // Draw mouse-following bloom
+            if (mouseActive) {
+                mouseOrb.x += (smoothMouseX - mouseOrb.x) * 0.08;
+                mouseOrb.y += (smoothMouseY - mouseOrb.y) * 0.08;
+                mouseOrb.phase += mouseOrb.pulseSpeed;
+                mouseOrb.r = mouseOrb.baseR + Math.sin(mouseOrb.phase) * 40;
+                mouseOrb.draw();
+            }
+
+            // Draw particles
+            ctx.globalCompositeOperation = 'screen';
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+
+            ctx.globalCompositeOperation = 'source-over';
+            requestAnimationFrame(animateAurora);
+        }
+        animateAurora();
+
+        /* ═══ Intersection Observer ═══ */
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    e.target.classList.add('visible');
+                    observer.unobserve(e.target);
+                }
+            });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+        /* ═══ Counter Animation ═══ */
+        const counters = document.querySelectorAll('.counter');
+        const counterObserver = new IntersectionObserver(entries => {
+            entries.forEach(e => {
+                if (e.isIntersecting) {
+                    const el = e.target;
+                    const target = parseFloat(el.dataset.target);
+                    const suffix = el.dataset.suffix || '';
+                    const decimal = parseInt(el.dataset.decimal) || 0;
+                    const isLarge = target > 1000;
+                    const duration = 2000;
+                    const start = performance.now();
+
+                    function update(now) {
+                        const elapsed = now - start;
+                        const progress = Math.min(elapsed / duration, 1);
+                        const eased = 1 - Math.pow(1 - progress, 3);
+                        const current = target * eased;
+
+                        if (isLarge) {
+                            el.textContent = Math.floor(current).toLocaleString() + suffix;
+                        } else {
+                            el.textContent = current.toFixed(decimal) + suffix;
+                        }
+
+                        if (progress < 1) requestAnimationFrame(update);
+                    }
+                    requestAnimationFrame(update);
+                    counterObserver.unobserve(el);
+                }
+            });
+        }, { threshold: 0.5 });
+        counters.forEach(c => counterObserver.observe(c));
+
+        /* ═══ Testimonials Rotation ═══ */
+        const testimonials = [
+            { text: '처음에는 반신반의했지만, 매니저님의 세심한 케어 덕분에 지금의 남편을 만났습니다. 진심으로 감사드립니다.', author: '김서연', role: '32세 · 2024년 성혼' },
+            { text: '바쁜 일상 속에서 진지한 만남이 어려웠는데, Elysian 덕분에 가치관이 통하는 파트너를 만났습니다.', author: '이준혁', role: '35세 · 2024년 성혼' },
+            { text: '프라이버시 보호가 철저해서 안심하고 이용할 수 있었습니다. 지금은 행복한 신혼생활을 보내고 있어요.', author: '박민지', role: '29세 · 2023년 성혼' }
+        ];
+        const dots = document.querySelectorAll('.test-dots span');
+        let currentTest = 0;
+
+        function showTestimonial(idx) {
+            const t = testimonials[idx];
+            const text = document.getElementById('testText');
+            const author = document.getElementById('testAuthor');
+            const role = document.getElementById('testRole');
+
+            text.style.opacity = 0;
+            author.style.opacity = 0;
+            role.style.opacity = 0;
+
+            setTimeout(() => {
+                text.textContent = t.text;
+                author.textContent = t.author;
+                role.textContent = t.role;
+                text.style.opacity = 1;
+                author.style.opacity = 1;
+                role.style.opacity = 1;
+            }, 300);
+
+            dots.forEach((d, i) => d.classList.toggle('active', i === idx));
+            currentTest = idx;
+        }
+
+        dots.forEach(d => d.addEventListener('click', () => showTestimonial(parseInt(d.dataset.idx))));
+        setInterval(() => showTestimonial((currentTest + 1) % testimonials.length), 6000);
+
+        /* Smooth transitions for testimonial text */
+        document.querySelectorAll('#testText, #testAuthor, #testRole').forEach(el => {
+            el.style.transition = 'opacity .3s ease';
+        });
+    </script>
+</body>
+
+</html>
